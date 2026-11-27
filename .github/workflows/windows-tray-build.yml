@@ -1,0 +1,85 @@
+name: Windows Tray - validation build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-tray-validation
+  cancel-in-progress: false
+
+env:
+  CHANNEL: prod
+  IS_GITHUB_ACTIONS: '1'
+  SENTRY_DSN: ''
+
+jobs:
+  validate:
+    if: github.repository == 'famyliBOT/Hiddify-Tray' && github.ref == 'refs/heads/windows-tray'
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-flutter
+        with:
+          platform: windows
+          flutter-version: '3.38.5'
+          install-deps: 'false'
+          generated-code: 'false'
+
+      - name: Static analysis
+        run: flutter analyze --no-pub --fatal-infos --fatal-warnings
+
+      - name: Tray unit tests
+        run: flutter test --no-pub --reporter expanded test/features/system_tray/windows_tray_behavior_test.dart
+
+      - name: Build Windows x64
+        shell: pwsh
+        run: |
+          $commit = git rev-parse --short=7 HEAD
+          flutter build windows --release --no-pub --target lib/main_prod.dart "--dart-define=commit=$commit" "--dart-define=sentry_dsn="
+          if ($LASTEXITCODE -ne 0) { throw "Windows build failed" }
+          git diff --exit-code -- pubspec.lock
+          if ($LASTEXITCODE -ne 0) { throw "Dependency lockfile changed" }
+
+      - name: Verify and package validation build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = 'build/windows/x64/runner/Release'
+          $required = @('Hiddify.exe', 'flutter_windows.dll', 'hiddify-core.dll', 'libcronet.dll', 'HiddifyAdmin.exe', 'data/app.so')
+          foreach ($state in @('connected','idle','switching','error')) {
+            foreach ($theme in @('dark','light')) {
+              $required += "data/flutter_assets/assets/images/tray_halo_${state}_${theme}.ico"
+            }
+          }
+          foreach ($file in $required) {
+            if (!(Test-Path (Join-Path $root $file) -PathType Leaf)) { throw "Missing: $file" }
+            Write-Host "PASS: $file"
+          }
+          New-Item -ItemType Directory -Path out | Out-Null
+          $archive = 'Hiddify-Tray-Windows-x64-validation.zip'
+          Compress-Archive -Path "$root/*" -DestinationPath "out/$archive"
+          $hash = (Get-FileHash "out/$archive" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $archive" | Set-Content -Path out/SHA256SUMS -Encoding ascii
+          Expand-Archive -Path "out/$archive" -DestinationPath "$env:RUNNER_TEMP/tray-archive-check"
+          foreach ($file in $required) {
+            $original = Get-FileHash (Join-Path $root $file) -Algorithm SHA256
+            $extracted = Get-FileHash (Join-Path "$env:RUNNER_TEMP/tray-archive-check" $file) -Algorithm SHA256
+            if ($original.Hash -ne $extracted.Hash) { throw "Archive mismatch: $file" }
+          }
+          Write-Host 'PASS: Required packaged files and SHA256 verified'
+
+      - name: Upload validation artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: windows-tray-validation-x64
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
