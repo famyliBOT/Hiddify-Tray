@@ -1,3 +1,61 @@
+# Hiddify-Tray
+
+**Unofficial Windows tray enhancement for Hiddify, based on upstream v5.9.15.**
+
+[Original Hiddify project](https://github.com/hiddify/hiddify-app) · [License](LICENSE.md) · [Source changes](https://github.com/famyliBOT/Hiddify-Tray/commit/4259dd47fa007deb6b5abb8633c385f16dcd111b)
+
+## Windows tray enhancements
+
+Connect or disconnect your existing VPN/proxy profile with a single left click on the Windows notification-area icon, without opening the main window.
+
+| Ring color | Connection state |
+| --- | --- |
+| Green | Connected |
+| Gray | Disconnected |
+| Yellow | Switching / loading |
+| Red | Connection error, waiting or no available proxies |
+
+- Right click opens the context menu, including Dashboard.
+- A 500 ms debounce and an in-flight guard prevent repeated toggle requests.
+- Eight ICO resources cover four states and light/dark Windows themes.
+- Uses Hiddify's existing connection controller and startup settings; no separate companion process or new network core.
+- The tray changes target Windows only.
+
+### Validation
+
+Local Windows x64 release build using Flutter 3.38.5 and Dart 3.10.4 succeeded. Static analysis reported no issues; all 22 new tray tests passed. The full suite reported 569 successful tests and two pre-existing failures, unchanged from the upstream baseline (547 successful tests and two failures). Native mTLS smoke coverage was unavailable in that test run.
+
+Manual acceptance covered single-click connect/disconnect, duplicate-click protection, menu behavior, light/dark readability, startup after Windows reboot, and switching back to the original installation. Transient and error icon selection was unit-tested; those states were not separately observed in the live tray. Instant theme-change handling and backup restoration were not separately tested.
+
+### Availability
+
+Source code is published in the [windows-tray branch](https://github.com/famyliBOT/Hiddify-Tray/tree/windows-tray). A downloadable fork release is not yet available. Official Hiddify downloads listed below do **not** contain these modifications. Existing upstream releases and future fork releases should not be confused. No official endorsement is implied.
+
+## О проекте
+
+Hiddify-Tray — неофициальная модификация Hiddify 5.9.15 для Windows. Один левый клик по значку в системном трее включает или отключает VPN без открытия главного окна. Правый клик открывает контекстное меню.
+
+| Цвет кольца | Состояние |
+| --- | --- |
+| Зелёный | Подключено |
+| Серый | Отключено |
+| Жёлтый | Переключение или загрузка |
+| Красный | Ошибка, ожидание или отсутствие доступных прокси |
+
+Предусмотрены защита от повторного клика (500 мс и блокировка параллельных операций), значки для светлой и тёмной темы и открытие главного окна через меню. Используются штатные механизм подключения и настройки автозапуска Hiddify; отдельное приложение-посредник не требуется.
+
+**Проверки:** сборка Windows x64 и статический анализ успешны, 22 из 22 новых тестов пройдены. Общий прогон — 569 успешных тестов и два исходных сбоя, без новых выявленных сбоев. Проверены подключение одним кликом, контекстное меню, автозапуск после перезагрузки и переход на оригинальную версию. Аварийная и переходная индикация проверялась автоматическими тестами, но не отдельным испытанием в реальном трее. Восстановление данных из резервной копии и нативный mTLS отдельно не подтверждены.
+
+**Статус:** исходный код опубликован; готового релиза форка для скачивания пока нет. Официальные загрузки Hiddify ниже не содержат нашей модификации.
+
+## Attribution and license / Авторство и лицензия
+
+All upstream credit belongs to [Hiddify and its contributors](https://github.com/hiddify/hiddify-app). This non-commercial fork retains the upstream [Hiddify Extended GNU General Public License v3](LICENSE.md). The tray ring concept was visually inspired by [HaloBattery](https://github.com/HeyOkay/HaloBattery); the fork's ICO assets were generated independently. Upstream README is preserved below for attribution and reference.
+
+---
+
+# Upstream Hiddify documentation / Документация оригинального проекта
+
 <div dir="ltr" align=center>
 
 [**فارسی 🇮🇷**](README_fa.md) / [**Русский 🇷🇺**](README_ru.md) / [**简体中文 🇨🇳**](README_cn.md) / [**日本語 🇯🇵**](README_ja.md) / [**Português-BR 🇧🇷**](README_br.md)
