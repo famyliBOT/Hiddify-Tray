@@ -8,12 +8,14 @@
 
 Connect or disconnect your existing VPN/proxy profile with a single left click on the Windows notification-area icon, without opening the main window.
 
-| Ring color | Connection state |
-| --- | --- |
-| Green | Connected |
-| Gray | Disconnected |
-| Yellow | Switching / loading |
-| Red | Connection error, waiting or no available proxies |
+| Tray screenshot | Connection state |
+| :---: | --- |
+| <img src="docs/tray-preview/connected.png" width="42" alt="connected tray icon"> | Green — Connected |
+| <img src="docs/tray-preview/idle.png" width="42" alt="idle tray icon"> | Gray — Disconnected |
+| <img src="docs/tray-preview/switching.png" width="42" alt="switching tray icon"> | Yellow — Switching / loading |
+| <img src="docs/tray-preview/error.png" width="42" alt="error tray icon"> | Red — Connection error, waiting or no available proxies |
+
+Actual Windows tray screenshots, cropped to the Hiddify icon.
 
 - Right click opens the context menu, including Dashboard.
 - A 500 ms debounce and an in-flight guard prevent repeated toggle requests.
@@ -25,7 +27,7 @@ Connect or disconnect your existing VPN/proxy profile with a single left click o
 
 Local Windows x64 release build using Flutter 3.38.5 and Dart 3.10.4 succeeded. Static analysis reported no issues; all 22 new tray tests passed. The full suite reported 569 successful tests and two pre-existing failures, unchanged from the upstream baseline (547 successful tests and two failures). Native mTLS smoke coverage was unavailable in that test run.
 
-Manual acceptance covered single-click connect/disconnect, duplicate-click protection, menu behavior, light/dark readability, startup after Windows reboot, and switching back to the original installation. Transient and error icon selection was unit-tested; those states were not separately observed in the live tray. Instant theme-change handling and backup restoration were not separately tested.
+Manual acceptance covered single-click connect/disconnect, duplicate-click protection, menu behavior, light/dark readability, startup after Windows reboot, and switching back to the original installation. Transient and error icon selection was unit-tested; subsequent screenshots show both icon states in the Windows tray. Their triggering conditions were not separately documented. Instant theme-change handling and backup restoration were not separately tested.
 
 ### Availability
 
@@ -35,16 +37,18 @@ Source code is published in the [windows-tray branch](https://github.com/famyliB
 
 Hiddify-Tray — неофициальная модификация Hiddify 5.9.15 для Windows. Один левый клик по значку в системном трее включает или отключает VPN без открытия главного окна. Правый клик открывает контекстное меню.
 
-| Цвет кольца | Состояние |
-| --- | --- |
-| Зелёный | Подключено |
-| Серый | Отключено |
-| Жёлтый | Переключение или загрузка |
-| Красный | Ошибка, ожидание или отсутствие доступных прокси |
+| Значок в трее | Состояние |
+| :---: | --- |
+| <img src="docs/tray-preview/connected.png" width="42" alt="connected tray icon"> | Зелёный — подключено |
+| <img src="docs/tray-preview/idle.png" width="42" alt="idle tray icon"> | Серый — отключено |
+| <img src="docs/tray-preview/switching.png" width="42" alt="switching tray icon"> | Жёлтый — переключение или загрузка |
+| <img src="docs/tray-preview/error.png" width="42" alt="error tray icon"> | Красный — ошибка, ожидание или отсутствие доступных прокси |
+
+Реальные скриншоты системного трея Windows, обрезанные до значка Hiddify.
 
 Предусмотрены защита от повторного клика (500 мс и блокировка параллельных операций), значки для светлой и тёмной темы и открытие главного окна через меню. Используются штатные механизм подключения и настройки автозапуска Hiddify; отдельное приложение-посредник не требуется.
 
-**Проверки:** сборка Windows x64 и статический анализ успешны, 22 из 22 новых тестов пройдены. Общий прогон — 569 успешных тестов и два исходных сбоя, без новых выявленных сбоев. Проверены подключение одним кликом, контекстное меню, автозапуск после перезагрузки и переход на оригинальную версию. Аварийная и переходная индикация проверялась автоматическими тестами, но не отдельным испытанием в реальном трее. Восстановление данных из резервной копии и нативный mTLS отдельно не подтверждены.
+**Проверки:** сборка Windows x64 и статический анализ успешны, 22 из 22 новых тестов пройдены. Общий прогон — 569 успешных тестов и два исходных сбоя, без новых выявленных сбоев. Проверены подключение одним кликом, контекстное меню, автозапуск после перезагрузки и переход на оригинальную версию. Аварийная и переходная индикация проверялась автоматическими тестами; последующие скриншоты показывают оба состояния в реальном трее. Условия их появления отдельно не документировались. Восстановление данных из резервной копии и нативный mTLS отдельно не подтверждены.
 
 **Статус:** исходный код опубликован; доступен первый [предварительный релиз v5.9.15-tray.1 для Windows x64](https://github.com/famyliBOT/Hiddify-Tray/releases/tag/v5.9.15-tray.1) в формате ZIP с SHA256SUMS. Подпись форка и установка на чистом компьютере пока не проверены; перед запуском сохраните данные Hiddify и завершите работающий экземпляр. Официальные загрузки Hiddify ниже не содержат нашей модификации.
 
