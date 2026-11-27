@@ -1,0 +1,97 @@
+name: Windows Tray - publish accepted release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: windows-tray-release-5-9-15-1
+  cancel-in-progress: false
+
+env:
+  SOURCE_SHA: 6597da5ad48418f24873402342d7ef05efd303be
+  ACCEPTED_SHA256: db760aec155ef8cab34b7ab2b3f77e4dcc76b9057a1a712c977e05027a1863e7
+  RELEASE_TAG: v5.9.15-tray.1
+
+jobs:
+  publish:
+    if: github.repository == 'famyliBOT/Hiddify-Tray' && github.ref == 'refs/heads/windows-tray'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Verify accepted artifact provenance and unused tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15202466117" | jq -e --arg sha "$SOURCE_SHA" '
+            .name == "windows-tray-validation-x64" and
+            .expired == false and
+            .workflow_run.id == 46004791083 and
+            .workflow_run.head_sha == $sha and
+            .workflow_run.head_branch == "windows-tray" and
+            .digest == "sha256:e564dcda8cf82236e7fb5b84fc3236a194f053e1e2d275739e4e9a26c63bbed7"
+          '
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/46004791083" | jq -e --arg sha "$SOURCE_SHA" '.conclusion == "success" and .head_sha == $sha'
+          refs=$(git ls-remote --tags "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$RELEASE_TAG")
+          test -z "$refs"
+
+      - name: Download accepted build without rebuilding
+        uses: actions/download-artifact@v7
+        with:
+          name: windows-tray-validation-x64
+          run-id: 46004791083
+          github-token: ${{ github.token }}
+          path: accepted
+
+      - name: Verify and prepare release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd accepted
+          test -f Hiddify-Tray-Windows-x64-validation.zip
+          test -f SHA256SUMS
+          printf '%s  %s\n' "$ACCEPTED_SHA256" Hiddify-Tray-Windows-x64-validation.zip | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          mkdir ../out
+          cp Hiddify-Tray-Windows-x64-validation.zip ../out/Hiddify-Tray-Windows-x64.zip
+          cd ../out
+          printf '%s  %s\n' "$ACCEPTED_SHA256" Hiddify-Tray-Windows-x64.zip > SHA256SUMS
+          sha256sum -c SHA256SUMS
+
+      - name: Publish first public preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > release-notes.md <<'EOF'
+          ## Hiddify-Tray v5.9.15-tray.1 — Windows x64 preview
+
+          Unofficial, non-commercial fork of [Hiddify v5.9.15](https://github.com/hiddify/hiddify-app). See the [upstream license](https://github.com/famyliBOT/Hiddify-Tray/blob/6597da5ad48418f24873402342d7ef05efd303be/LICENSE.md) and [source documentation](https://github.com/famyliBOT/Hiddify-Tray/blob/6597da5ad48418f24873402342d7ef05efd303be/README.md).
+
+          - Left-click the Windows tray icon to connect or disconnect; right-click opens the menu.
+          - Green/gray/yellow/red ring states and light/dark icons.
+          - Duplicate-click protection and existing Hiddify startup settings.
+
+          This ZIP is the exact application archive accepted in [GitHub Actions run 46004791083](https://github.com/famyliBOT/Hiddify-Tray/actions/runs/46004791083), with only its filename changed. Static analysis, 22 tray tests, Windows build and 10 manual acceptance checks passed. Full regression was not rerun in CI; the local full suite had two upstream failures.
+
+          **Preview limitations:** no fork Authenticode signing configured; no installer or clean-machine installation test. This is an unpacked application bundle, not a self-contained portable-profile mode. It shares existing Hiddify user data and may need the original VPN service and runtime prerequisites. Back up profiles, disconnect and exit any running Hiddify before testing. Do not overwrite your existing installation or run both copies simultaneously. Verify the ZIP SHA-256 against SHA256SUMS. No personal VPN profiles are included by the release workflow.
+
+          ## По-русски
+
+          Неофициальная модификация Hiddify для Windows: один клик по значку в трее включает или отключает VPN. Правый клик открывает меню. Публикуется уже испытанный ZIP без пересборки. Проверены 22 автоматических теста трея и 10 ручных сценариев.
+
+          Это предварительный релиз без настроенной цифровой подписи форка и без установщика. На чистом компьютере не испытывался. Распаковывайте в отдельную папку, предварительно сохраните пользовательские данные и завершите работающий Hiddify. Сборка использует общие пользовательские данные Hiddify; не запускайте две копии одновременно.
+          EOF
+          gh release create "$RELEASE_TAG" out/Hiddify-Tray-Windows-x64.zip out/SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" --title "Hiddify-Tray v5.9.15-tray.1 (Windows x64 preview)" --notes-file release-notes.md --prerelease
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" | jq -e --arg sha "$SOURCE_SHA" '.object.sha == $sha'
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" | jq -e --arg digest "sha256:$ACCEPTED_SHA256" '
+            .draft == false and .prerelease == true and
+            ([.assets[].name] | sort) == (["Hiddify-Tray-Windows-x64.zip","SHA256SUMS"] | sort) and
+            any(.assets[]; .name == "Hiddify-Tray-Windows-x64.zip" and .digest == $digest)
+          '
