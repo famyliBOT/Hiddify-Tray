@@ -29,7 +29,7 @@ Manual acceptance covered single-click connect/disconnect, duplicate-click prote
 
 ### Availability
 
-Source code is published in the [windows-tray branch](https://github.com/famyliBOT/Hiddify-Tray/tree/windows-tray). A downloadable fork release is not yet available. Official Hiddify downloads listed below do **not** contain these modifications. Existing upstream releases and future fork releases should not be confused. No official endorsement is implied.
+Source code is published in the [windows-tray branch](https://github.com/famyliBOT/Hiddify-Tray/tree/windows-tray). The first [Windows x64 preview release (v5.9.15-tray.1)](https://github.com/famyliBOT/Hiddify-Tray/releases/tag/v5.9.15-tray.1) is available as an unpacked application ZIP with SHA256SUMS. No fork code signing or clean-machine installation test yet; back up existing Hiddify data and close any running copy before testing. Official Hiddify downloads listed below do **not** contain these modifications. Existing upstream releases and future fork releases should not be confused. No official endorsement is implied.
 
 ## О проекте
 
@@ -46,7 +46,7 @@ Hiddify-Tray — неофициальная модификация Hiddify 5.9.1
 
 **Проверки:** сборка Windows x64 и статический анализ успешны, 22 из 22 новых тестов пройдены. Общий прогон — 569 успешных тестов и два исходных сбоя, без новых выявленных сбоев. Проверены подключение одним кликом, контекстное меню, автозапуск после перезагрузки и переход на оригинальную версию. Аварийная и переходная индикация проверялась автоматическими тестами, но не отдельным испытанием в реальном трее. Восстановление данных из резервной копии и нативный mTLS отдельно не подтверждены.
 
-**Статус:** исходный код опубликован; готового релиза форка для скачивания пока нет. Официальные загрузки Hiddify ниже не содержат нашей модификации.
+**Статус:** исходный код опубликован; доступен первый [предварительный релиз v5.9.15-tray.1 для Windows x64](https://github.com/famyliBOT/Hiddify-Tray/releases/tag/v5.9.15-tray.1) в формате ZIP с SHA256SUMS. Подпись форка и установка на чистом компьютере пока не проверены; перед запуском сохраните данные Hiddify и завершите работающий экземпляр. Официальные загрузки Hiddify ниже не содержат нашей модификации.
 
 ## Attribution and license / Авторство и лицензия
 
