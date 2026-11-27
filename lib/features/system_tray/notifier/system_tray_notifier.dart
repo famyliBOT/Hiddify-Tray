@@ -8,6 +8,7 @@ import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/proxy/active/active_proxy_notifier.dart';
 import 'package:hiddify/features/settings/data/config_option_repository.dart';
 import 'package:hiddify/features/system_tray/desktop_status_badge.dart';
+import 'package:hiddify/features/system_tray/windows_tray_behavior.dart';
 import 'package:hiddify/features/window/notifier/window_notifier.dart';
 import 'package:hiddify/gen/assets.gen.dart';
 import 'package:hiddify/singbox/model/singbox_config_enum.dart';
@@ -21,6 +22,7 @@ part 'system_tray_notifier.g.dart';
 @Riverpod(keepAlive: true)
 class SystemTrayNotifier extends _$SystemTrayNotifier with TrayListener, AppLogger {
   bool listenerAdded = false;
+  final _windowsToggleGate = WindowsTrayToggleGate();
   @override
   Future<void> build() async {
     assert(PlatformUtils.isDesktop);
@@ -46,7 +48,8 @@ class SystemTrayNotifier extends _$SystemTrayNotifier with TrayListener, AppLogg
     // Watch AsyncValues directly (not .future): after disconnect the proxy
     // provider used to error while still holding a previous delay, and awaiting
     // .future could leave the tray on the old green/error mark.
-    final connection = ref.watch(connectionNotifierProvider).valueOrNull ?? const ConnectionStatus.disconnected();
+    final connectionState = ref.watch(connectionNotifierProvider);
+    final connection = connectionState.valueOrNull ?? const ConnectionStatus.disconnected();
     // the ping alone, which the tooltip shows: the rest of the active proxy is not the tray's
     final urlTestDelay = connection is Connected
         ? ref.watch(activeProxyNotifierProvider.select((proxy) => proxy.valueOrNull?.urlTestDelay ?? 0))
@@ -69,7 +72,12 @@ class SystemTrayNotifier extends _$SystemTrayNotifier with TrayListener, AppLogg
     final serviceMode = ref.watch(ConfigOptions.serviceMode);
 
     final icon = (
-      _trayIconPath(connection, badge: badge),
+      PlatformUtils.isWindows
+          ? windowsTrayIconPath(
+              connectionState,
+              dark: WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark,
+            )
+          : _trayIconPath(connection, badge: badge),
       // Template mode on macOS forces monochrome menu-bar tint and strips color.
       // Only use it for the idle (disconnected) icon.
       PlatformUtils.isMacOS && badge == DesktopBadgeStatus.none && connection is Disconnected,
@@ -123,7 +131,10 @@ class SystemTrayNotifier extends _$SystemTrayNotifier with TrayListener, AppLogg
 
   Menu _trayMenu(ConnectionStatus connection, ServiceMode serviceMode, Translations t) => Menu(
     items: [
-      if (PlatformUtils.isLinux) ...[MenuItem(key: 'dashboard', label: t.common.dashboard), MenuItem.separator()],
+      if (PlatformUtils.isLinux || PlatformUtils.isWindows) ...[
+        MenuItem(key: 'dashboard', label: t.common.dashboard),
+        MenuItem.separator(),
+      ],
       MenuItem(
         key: 'connection',
         label: switch (connection) {
@@ -208,7 +219,11 @@ class SystemTrayNotifier extends _$SystemTrayNotifier with TrayListener, AppLogg
     if (menuItem.key == 'dashboard') {
       await ref.read(windowNotifierProvider.notifier).show();
     } else if (menuItem.key == 'connection') {
-      await ref.read(connectionNotifierProvider.notifier).toggleConnection();
+      if (PlatformUtils.isWindows) {
+        await _toggleWindowsConnection();
+      } else {
+        await ref.read(connectionNotifierProvider.notifier).toggleConnection();
+      }
     } else if (menuItem.key == 'quit') {
       await ref.read(windowNotifierProvider.notifier).exit();
     } else {
@@ -225,7 +240,17 @@ class SystemTrayNotifier extends _$SystemTrayNotifier with TrayListener, AppLogg
     // } else {
     //   await ref.read(windowNotifierProvider.notifier).hideOrShow();
     // }
+    if (PlatformUtils.isWindows) {
+      await _toggleWindowsConnection();
+      return;
+    }
     await ref.read(windowNotifierProvider.notifier).showOrHide();
+  }
+
+  Future<void> _toggleWindowsConnection() async {
+    final state = ref.read(connectionNotifierProvider);
+    if (!windowsTrayCanToggle(state)) return;
+    await _windowsToggleGate.run(() => ref.read(connectionNotifierProvider.notifier).toggleConnection());
   }
 
   @override
